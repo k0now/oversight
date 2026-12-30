@@ -36,6 +36,28 @@ system certs **plus** your CA into it, relabels with the right SELinux context,
 and restarts the framework so zygote re-forks and apps see the new store.
 Caveats (SELinux, reboot): `troubleshooting.md`.
 
+## Shortcut: a writable-system emulator (avoids APEX entirely)
+
+If you can run the target on an emulator, you can sidestep the whole APEX dance.
+Create an AVD on **API 33 or lower** with a **Google APIs** image (not "Google
+Play" - a Play image has `adb root` locked). Then:
+
+```sh
+emulator -avd <name> -writable-system   # boot with a writable /system
+adb root && adb remount
+adb push <hash>.0 /system/etc/security/cacerts/   # same x509_subject_hash_old name
+adb shell chmod 644 /system/etc/security/cacerts/<hash>.0
+adb reboot
+```
+
+Pre-APEX (≤ API 33) the system store is still authoritative, so the cert is
+trusted system-wide with no tmpfs mount or SELinux relabel.
+
+**ABI gotcha:** an app shipped arm64-only won't install on an x86/x86_64
+emulator. Use an **arm64 system image** (or an ARM-capable image on Apple
+silicon) so the target actually runs. Pairing an older API level with an ARM
+image is often the quickest path to a modifiable store for a stubborn app.
+
 ## Non-rooted: trust via the app itself
 
 No system store access → make the target app trust user certs by editing its

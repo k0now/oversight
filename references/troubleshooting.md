@@ -43,6 +43,27 @@ Cloudflare's `__cf_bm` cookie is short-lived (~30 min). The `curl_cffi` chain
 handles the TLS layer, but if you replay old captured requests by hand, a stale
 cookie can cause intermittent `403`s. Let the app or the chain fetch fresh ones.
 
+## Vendor ROM quirks (MIUI / HyperOS, ColorOS, etc.)
+
+Heavily-skinned ROMs break proxying in ways stock Android doesn't:
+
+- **Proxy silently ignored.** Some builds don't honor the per-Wi-Fi manual proxy
+  reliably. Fix by forcing a global proxy over adb:
+  `adb shell settings put global http_proxy <host>:<port>` (clear with
+  `adb shell settings put global http_proxy :0`). As a fallback, drive all
+  traffic through the proxy with a transparent redirector (tun/VPN-based) instead
+  of the OS proxy setting.
+- **"Always-on VPN" / private DNS fights the proxy.** If a VPN-based capture app
+  won't hold, check Settings and disable always-on VPN and Private DNS first.
+- **Buried toggles.** The developer-options switch you need (e.g. "Disable
+  permission monitoring", "Turn off MIUI optimization") is often hidden; set it
+  from adb when the UI won't cooperate.
+- **Battery "optimization" kills frida-server / your agent.** Exempt the shell
+  or your tooling from aggressive background killing, or keep the session active.
+
+These are environment problems, not app problems: confirm with a plain browser on
+the device going through the proxy before blaming the target.
+
 ## Windows / Git Bash path mangling
 
 MSYS (Git Bash) rewrites `/data/local/tmp/...`, `openssl -subj`, and adb remote

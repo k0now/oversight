@@ -34,11 +34,27 @@ remote codeshare at runtime. Match `frida-server` to the client version exactly
    `<pin-set>`.
 3. If pinning is in code (OkHttp `CertificatePinner`, a custom `TrustManager`),
    patch the smali to no-op the check, or prefer an automated repackager that
-   does steps 1–2 for you.
+   does steps 1-2 for you.
 4. Rebuild, zipalign, sign:
    `apktool b`, then `zipalign -p 4`, then `apksigner sign --ks <debug.keystore>`.
+   No keystore yet? Make one once:
+   `keytool -genkey -v -keystore debug.keystore -alias a -keyalg RSA -validity 10000`.
 5. Install the patched APK (`adb install -r`). For a split/XAPK, install the
    whole set with `adb install-multiple`.
+
+### Re-signing split APKs (the usual trap)
+
+A split install (AAB-derived: `base.apk` + `split_config.*.apk`) only works if
+**every** split is signed with the **same** key. Android rejects the set if the
+base and a split disagree on signer. So:
+
+- Only `base.apk` carries the manifest and `network_security_config` - that's
+  the one you decode and patch. The config splits usually just hold resources.
+- Sign **each** APK in the set with your one keystore (same alias), zipalign each,
+  then `adb install-multiple base.apk split_*.apk`. An unpatched split still has
+  to be re-signed, or its signature won't match the patched base.
+- A tool like `uber-apk-signer -a <dir>` signs a whole folder of splits with one
+  key in a single pass and is the least error-prone option here.
 
 ## Framework special cases
 

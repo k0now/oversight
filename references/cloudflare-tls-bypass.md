@@ -44,6 +44,20 @@ target host (`proxy-setup.md`, section 4). The addon only re-issues requests to
 hosts in `OVERSIGHT_TARGET_HOSTS`; everything else passes straight through, so the
 rest of the app is undisturbed.
 
+### Wiring it in Burp (exact settings)
+
+- **Settings → Network → Connections → Upstream proxy servers → Add.**
+  Destination host: the target (e.g. `api.example.com`) or `*` if you keep the
+  scope in the addon. Proxy host `127.0.0.1`, port `8889`. Leave auth empty.
+- Scope the rule to the target host so Burp's own traffic (update checks, other
+  domains) doesn't get funneled through the addon.
+- The upstream is applied to requests Burp **forwards** - i.e. traffic coming in
+  through the Proxy listener. Burp's in-process senders (Repeater is fine;
+  extensions/Montoya `sendRequest` may not be) can skip it, which is why you
+  verify through the listener with `curl -x` below.
+- Caido: same idea under its forwarding/upstream settings; mitmproxy-as-upstream
+  for another mitmproxy uses `--mode upstream:http://127.0.0.1:8889`.
+
 Verify with a request *through the proxy listener* (not the proxy's in-process
 sender, which may bypass the upstream):
 
