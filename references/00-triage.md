@@ -3,6 +3,33 @@
 Turn `scripts/preflight.sh` + `scripts/detect_protections.sh` output into a
 plan. Decide five things; every later phase branches on them.
 
+## 0. Get the APK
+
+`detect_protections.sh` and any static-patch work need the app's APK first.
+
+**App already on the device** - pull it off:
+
+```sh
+adb shell pm list packages | grep -i <name>   # find the package id
+adb shell pm path <pkg>                        # prints one or several apk paths
+adb pull <path> base.apk                       # repeat for every path printed
+```
+
+Several `package:` paths mean a **split APK** (AAB install). Pull each one - you
+need the whole set to read all protections or to rebuild after patching.
+
+**App not installed** - install it, then pull (or analyse the file directly):
+
+```sh
+adb install app.apk                            # single APK
+adb install-multiple base.apk split_*.apk      # split set / XAPK contents
+```
+
+Match the build to the device **ABI**: an arm64-only APK will not install on an
+x86 emulator, so use an arm-capable image or an `-arm64` build. Prefer pulling
+from the device; if you download an APK, treat it as untrusted
+(`troubleshooting.md`) and confirm it is the build you expect.
+
 ## 1. Proxy tool
 
 Take whatever is already listening - don't impose one.

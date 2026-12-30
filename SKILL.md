@@ -74,6 +74,9 @@ sh scripts/preflight.sh                 # Linux/macOS/Git-Bash
 sh scripts/detect_protections.sh --apk <app.apk>   # or --dir <decoded_apk/>
 ```
 
+Don't have the APK yet? `references/00-triage.md` ("Get the APK") covers pulling
+it off the device or installing it onto an emulator, split APKs included.
+
 Determine, in order: **proxy tool** (Burp / Caido / mitmproxy - take what's
 listening), **device** (physical vs emulator), **root status**, **Android SDK
 version**, and **app protections** (pinning / PairIP / anti-bot). Write these
